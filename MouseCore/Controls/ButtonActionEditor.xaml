@@ -1,0 +1,109 @@
+<UserControl x:Class="MouseCore.Controls.ButtonActionEditor"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:MouseCore">
+    <UserControl.Resources>
+        <local:EqualityToVisibilityConverter x:Key="EqVis"/>
+    </UserControl.Resources>
+
+    <Border Background="#12151C" BorderBrush="#262B36" BorderThickness="1" CornerRadius="6" Padding="12">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,8">
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Summary}" Foreground="#EF4444" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <TextBlock x:Name="TitleText" Text="Action" Foreground="#E5E7EB" FontSize="12" FontWeight="SemiBold"/>
+            </DockPanel>
+
+            <ComboBox x:Name="ActionTypeCombo" SelectedItem="{Binding ActionType, Mode=TwoWay}" Margin="0,0,0,8"/>
+
+            <!-- KeyCombo -->
+            <StackPanel Visibility="{Binding ActionType, Converter={StaticResource EqVis}, ConverterParameter=KeyCombo}">
+                <Grid Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="155"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <ComboBox Grid.Column="0"
+                              ItemsSource="{Binding DataContext.KeyPresets, RelativeSource={RelativeSource AncestorType=Window}}"
+                              SelectedItem="{Binding KeyCombo, Mode=TwoWay}" Margin="0,0,6,0"/>
+                    <TextBox Grid.Column="1" Text="{Binding KeyCombo, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,6,0"/>
+                    <Button Grid.Column="2" Content="Record Key..." Style="{DynamicResource ActionBtn}" Click="RecordKey_Click"/>
+                </Grid>
+                <CheckBox x:Name="HoldCheckBox" Content="Hold key(s) while mouse button is pressed (Push-to-Talk)" IsChecked="{Binding HoldWhilePressed, Mode=TwoWay}"/>
+            </StackPanel>
+
+            <!-- MediaControl -->
+            <ComboBox Visibility="{Binding ActionType, Converter={StaticResource EqVis}, ConverterParameter=MediaControl}"
+                      ItemsSource="{Binding DataContext.MediaCommands, RelativeSource={RelativeSource AncestorType=Window}}"
+                      SelectedItem="{Binding MediaCommand, Mode=TwoWay}"/>
+
+            <!-- MouseAction -->
+            <ComboBox Visibility="{Binding ActionType, Converter={StaticResource EqVis}, ConverterParameter=MouseAction}"
+                      ItemsSource="{Binding DataContext.MouseCommands, RelativeSource={RelativeSource AncestorType=Window}}"
+                      SelectedItem="{Binding MouseCommand, Mode=TwoWay}"/>
+
+            <!-- SniperMode -->
+            <StackPanel Visibility="{Binding ActionType, Converter={StaticResource EqVis}, ConverterParameter=SniperMode}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding SniperSpeed}" FontWeight="Bold" Foreground="#EF4444"/>
+                    <TextBlock Text="Sniper Pointer Speed (1–20 while held):" Foreground="#9AA0A6" FontSize="11"/>
+                </DockPanel>
+                <Slider Minimum="1" Maximum="20" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding SniperSpeed, Mode=TwoWay}" Margin="0,4,0,0"/>
+            </StackPanel>
+
+            <!-- RapidFire -->
+            <StackPanel Visibility="{Binding ActionType, Converter={StaticResource EqVis}, ConverterParameter=RapidFire}">
+                <ComboBox ItemsSource="{Binding DataContext.RapidFireTargets, RelativeSource={RelativeSource AncestorType=Window}}"
+                          SelectedItem="{Binding RapidFireTarget, Mode=TwoWay}" Margin="0,0,0,6"/>
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding RapidFireIntervalMs, StringFormat={}{0} ms}" FontWeight="Bold" Foreground="#EF4444"/>
+                    <TextBlock Text="Repeat Interval (lower = faster):" Foreground="#9AA0A6" FontSize="11"/>
+                </DockPanel>
+                <Slider Minimum="15" Maximum="500" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding RapidFireIntervalMs, Mode=TwoWay}" Margin="0,4,0,0"/>
+            </StackPanel>
+
+            <!-- TextSnippet -->
+            <StackPanel Visibility="{Binding ActionType, Converter={StaticResource EqVis}, ConverterParameter=TextSnippet}">
+                <TextBlock Text="Text to type automatically:" Foreground="#9AA0A6" FontSize="11" Margin="0,0,0,4"/>
+                <TextBox Text="{Binding TextSnippet, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" MaxHeight="70" VerticalScrollBarVisibility="Auto"/>
+            </StackPanel>
+
+            <!-- LaunchApp -->
+            <StackPanel Visibility="{Binding ActionType, Converter={StaticResource EqVis}, ConverterParameter=LaunchApp}">
+                <TextBlock Text="Application path, folder, or URL:" Foreground="#9AA0A6" FontSize="11" Margin="0,0,0,4"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox Grid.Column="0" Text="{Binding AppPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,6,0"/>
+                    <Button Grid.Column="1" Content="Browse..." Style="{DynamicResource ActionBtn}" Click="BrowseApp_Click"/>
+                </Grid>
+            </StackPanel>
+
+            <!-- SwitchProfile -->
+            <StackPanel Visibility="{Binding ActionType, Converter={StaticResource EqVis}, ConverterParameter=SwitchProfile}">
+                <TextBlock Text="Target Profile (leave blank to cycle to next profile):" Foreground="#9AA0A6" FontSize="11" Margin="0,0,0,4"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <ComboBox Grid.Column="0"
+                              ItemsSource="{Binding DataContext.Profiles, RelativeSource={RelativeSource AncestorType=Window}}"
+                              DisplayMemberPath="Name"
+                              SelectedValuePath="Name"
+                              SelectedValue="{Binding TargetProfileName, Mode=TwoWay}" Margin="0,0,6,0"/>
+                    <Button Grid.Column="1" Content="Cycle" Style="{DynamicResource ActionBtn}" Click="ClearTargetProfile_Click"/>
+                </Grid>
+            </StackPanel>
+
+            <!-- Macro -->
+            <ComboBox Visibility="{Binding ActionType, Converter={StaticResource EqVis}, ConverterParameter=Macro}"
+                      ItemsSource="{Binding DataContext.Macros, RelativeSource={RelativeSource AncestorType=Window}}"
+                      DisplayMemberPath="Name"
+                      SelectedValuePath="Name"
+                      SelectedValue="{Binding MacroName, Mode=TwoWay}"/>
+        </StackPanel>
+    </Border>
+</UserControl>

@@ -1,0 +1,19 @@
+# Build outputs
+bin/
+obj/
+publish/
+out/
+
+# Visual Studio / IDE / Local agent files
+.vs/
+.vscode/
+.idea/
+.claude/
+*.user
+*.suo
+*.sln.docstates
+*.DotSettings.user
+
+# Logs & temp
+*.log
+*.tmp
