@@ -437,6 +437,52 @@
                         </StackPanel>
                     </DockPanel>
 
+                    <!-- Hardware Sleep & Battery (Onboard Flash) -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Content="Refresh" Style="{StaticResource ActionBtn}" Click="RefreshHardware_Click"
+                                        IsEnabled="{Binding IsSleepBusy, Converter={StaticResource InvBool}}"/>
+                                <StackPanel>
+                                    <TextBlock Text="Xinmeng M1 Hardware Sleep Timer &amp; Battery" Style="{StaticResource Header}" Margin="0,0,0,2"/>
+                                    <TextBlock Text="{Binding HardwareStatusText}" Foreground="#22C55E" FontSize="12" FontWeight="SemiBold"/>
+                                </StackPanel>
+                            </DockPanel>
+
+                            <TextBlock Margin="0,0,0,10" FontSize="12">
+                                <Run Text="Current Mouse Flash Timer: " Foreground="#9AA0A6"/>
+                                <Run Text="{Binding HardwareSleepText, Mode=OneWay}" Foreground="#FFFFFF" FontWeight="SemiBold"/>
+                            </TextBlock>
+
+                            <TextBlock Text="Quick Sleep Presets (writes to both 2.4 GHz &amp; Bluetooth onboard memory):" Style="{StaticResource Caption}" Margin="0,0,0,6"/>
+                            <WrapPanel Margin="0,0,0,10" IsEnabled="{Binding IsSleepBusy, Converter={StaticResource InvBool}}">
+                                <Button Content="30 sec" Style="{StaticResource ActionBtn}" Click="SleepPreset_Click" Tag="30" Margin="0,0,6,6"/>
+                                <Button Content="1 min" Style="{StaticResource ActionBtn}" Click="SleepPreset_Click" Tag="60" Margin="0,0,6,6"/>
+                                <Button Content="5 min" Style="{StaticResource ActionBtn}" Click="SleepPreset_Click" Tag="300" Margin="0,0,6,6"/>
+                                <Button Content="10 min" Style="{StaticResource ActionBtn}" Click="SleepPreset_Click" Tag="600" Margin="0,0,6,6"/>
+                                <Button Content="30 min" Style="{StaticResource AccentBtn}" Click="SleepPreset_Click" Tag="1800" Margin="0,0,6,6"/>
+                                <Button Content="60 min" Style="{StaticResource ActionBtn}" Click="SleepPreset_Click" Tag="3600" Margin="0,0,6,6"/>
+                                <Button Content="Never Sleep (0)" Style="{StaticResource ActionBtn}" Click="SleepPreset_Click" Tag="0" Margin="0,0,0,6"/>
+                            </WrapPanel>
+
+                            <TextBlock Text="Custom Sleep Time (0 = Never Sleep):" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                            <Grid IsEnabled="{Binding IsSleepBusy, Converter={StaticResource InvBool}}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="120"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="130"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0" Text="{Binding CustomSleepValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                <ComboBox Grid.Column="2" ItemsSource="{Binding SleepUnits}" SelectedItem="{Binding CustomSleepUnit, Mode=TwoWay}"/>
+                                <Button Grid.Column="4" Content="Apply to Mouse" Style="{StaticResource AccentBtn}" Click="ApplyCustomSleep_Click"/>
+                            </Grid>
+
+                            <TextBlock Text="{Binding SleepActionMessage}" Foreground="#9AA0A6" FontSize="11" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
                     <Border Style="{StaticResource Card}" DataContext="{Binding CurrentProfile.Pointer}">
                         <StackPanel>
                             <TextBlock Text="Pointer &amp; Click" Style="{StaticResource Header}"/>

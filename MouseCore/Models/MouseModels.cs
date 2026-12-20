@@ -567,6 +567,7 @@ public class AppSettings : ObservableObject
     private bool _startWithWindows;
     private bool _autoSwitchProfiles = true;
     private string _activeProfileName = "Default";
+    private int _preferredSleepSeconds = 1800;
 
     public bool HookEnabled
     {
@@ -602,6 +603,12 @@ public class AppSettings : ObservableObject
     {
         get => _activeProfileName;
         set => SetProperty(ref _activeProfileName, value);
+    }
+
+    public int PreferredSleepSeconds
+    {
+        get => _preferredSleepSeconds;
+        set => SetProperty(ref _preferredSleepSeconds, Math.Clamp(value, 0, 65535));
     }
 }
 

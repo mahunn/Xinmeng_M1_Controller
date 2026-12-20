@@ -68,6 +68,18 @@ public partial class MainWindow : Window
     private void SyncFromWindows_Click(object sender, RoutedEventArgs e) => _viewModel.SyncFromWindows();
     private void ResetScrollPointer_Click(object sender, RoutedEventArgs e) => _viewModel.ResetScrollAndPointerDefaults();
 
+    private async void RefreshHardware_Click(object sender, RoutedEventArgs e)
+        => await _viewModel.RefreshHardwareStatusAsync();
+
+    private async void SleepPreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && int.TryParse(btn.Tag?.ToString(), out int seconds))
+            await _viewModel.ApplySleepTimeoutSecondsAsync(seconds);
+    }
+
+    private async void ApplyCustomSleep_Click(object sender, RoutedEventArgs e)
+        => await _viewModel.ApplyCustomSleepAsync();
+
     private void DoubleClickTestPad_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         => _viewModel.HandleDoubleClickTestPadClick();
 

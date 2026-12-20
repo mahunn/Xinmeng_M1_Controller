@@ -19,6 +19,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private readonly MouseSettingsService _settingsService;
     private readonly ProfileService _profileService;
     private readonly MacroEngine _macroEngine;
+    private readonly XinmengHidService _hidService;
     private readonly Dispatcher _dispatcher;
     private readonly DispatcherTimer _autoSwitchTimer;
 
@@ -59,6 +60,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private int _cursorX;
     private int _cursorY;
 
+    // Xinmeng M1 Hardware Sleep state
+    private string _hardwareStatusText = "Click Refresh to read Xinmeng M1 hardware status";
+    private string _hardwareSleepText = "2.4G: --  |  Bluetooth: --";
+    private string _customSleepValue = "30";
+    private string _customSleepUnit = "Minutes";
+    private string _sleepActionMessage = "";
+    private bool _isSleepBusy;
+
     public event Action? ProfilesOrHookChanged;
 
     public MainViewModel()
@@ -68,6 +77,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _settingsService = new MouseSettingsService();
         _profileService = new ProfileService(_settingsService);
         _macroEngine = new MacroEngine();
+        _hidService = new XinmengHidService();
 
         _snapshot = BuildSnapshot(_profileService.CurrentProfile);
 
@@ -132,13 +142,55 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         "Left Click", "Right Click", "Middle Click", "Space", "E", "F", "Enter"
     };
 
+    public IReadOnlyList<string> SleepUnits { get; } = new[] { "Minutes", "Seconds" };
+
+    public string HardwareStatusText
+    {
+        get => _hardwareStatusText;
+        private set => SetProperty(ref _hardwareStatusText, value);
+    }
+
+    public string HardwareSleepText
+    {
+        get => _hardwareSleepText;
+        private set => SetProperty(ref _hardwareSleepText, value);
+    }
+
+    public string CustomSleepValue
+    {
+        get => _customSleepValue;
+        set => SetProperty(ref _customSleepValue, value ?? "");
+    }
+
+    public string CustomSleepUnit
+    {
+        get => _customSleepUnit;
+        set => SetProperty(ref _customSleepUnit, value ?? "Minutes");
+    }
+
+    public string SleepActionMessage
+    {
+        get => _sleepActionMessage;
+        private set => SetProperty(ref _sleepActionMessage, value);
+    }
+
+    public bool IsSleepBusy
+    {
+        get => _isSleepBusy;
+        private set => SetProperty(ref _isSleepBusy, value);
+    }
+
     public int SelectedTabIndex
     {
         get => _selectedTabIndex;
         set
         {
             if (SetProperty(ref _selectedTabIndex, value))
+            {
                 UpdateHookTracking();
+                if (value == 1 && _isWindowOpen)
+                    _ = RefreshHardwareStatusAsync();
+            }
         }
     }
 
@@ -502,6 +554,107 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     }
 
     public void ClearHookLogs() => HookLogs.Clear();
+
+    public async System.Threading.Tasks.Task RefreshHardwareStatusAsync()
+    {
+        if (IsSleepBusy)
+            return;
+
+        IsSleepBusy = true;
+        SleepActionMessage = "Reading Xinmeng M1 hardware status...";
+        try
+        {
+            var status = await _hidService.ReadStatusAsync();
+            ApplyHardwareStatusToUi(status);
+            SleepActionMessage = status.Connected ? "" : status.Message;
+        }
+        catch (Exception ex)
+        {
+            HardwareStatusText = "Xinmeng M1 not detected or sleeping";
+            SleepActionMessage = ex.Message;
+        }
+        finally
+        {
+            IsSleepBusy = false;
+        }
+    }
+
+    public async System.Threading.Tasks.Task ApplySleepTimeoutSecondsAsync(int seconds)
+    {
+        if (IsSleepBusy)
+            return;
+
+        int clamped = Math.Clamp(seconds, 0, 65535);
+        IsSleepBusy = true;
+        SleepActionMessage = $"Writing {XinmengHidService.FormatDuration(clamped)} to mouse flash...";
+
+        try
+        {
+            var status = await _hidService.SetSleepTimeoutAsync(clamped);
+            Settings.PreferredSleepSeconds = clamped;
+            ApplyHardwareStatusToUi(status);
+            SyncCustomSleepInputs(clamped);
+            SleepActionMessage = status.Message;
+        }
+        catch (Exception ex)
+        {
+            SleepActionMessage = ex.Message;
+        }
+        finally
+        {
+            IsSleepBusy = false;
+        }
+    }
+
+    public async System.Threading.Tasks.Task ApplyCustomSleepAsync()
+    {
+        if (!int.TryParse(CustomSleepValue.Trim(), out int val) || val < 0)
+        {
+            SleepActionMessage = "Enter a valid non-negative whole number (0 = Never sleep).";
+            return;
+        }
+
+        int seconds = CustomSleepUnit.Equals("Minutes", StringComparison.OrdinalIgnoreCase)
+            ? val * 60
+            : val;
+
+        if (seconds > 65535)
+        {
+            SleepActionMessage = "Maximum supported hardware timer is 1092 minutes (65535 seconds).";
+            return;
+        }
+
+        await ApplySleepTimeoutSecondsAsync(seconds);
+    }
+
+    private void ApplyHardwareStatusToUi(XinmengHardwareStatus status)
+    {
+        if (!status.Connected)
+        {
+            HardwareStatusText = "Not detected (wake mouse or connect via Bluetooth / 2.4G / USB)";
+            HardwareSleepText = "2.4G: --  |  Bluetooth: --";
+            return;
+        }
+
+        string bat = status.BatteryPercent.HasValue ? $" • Battery: {status.BatteryPercent}%" : "";
+        string fw = !string.IsNullOrEmpty(status.FirmwareVersion) ? $" • FW {status.FirmwareVersion}" : "";
+        HardwareStatusText = $"Connected via {status.TransportLabel}{bat}{fw}";
+        HardwareSleepText = $"2.4G: {XinmengHidService.FormatDuration(status.Sleep24gSeconds)}  |  Bluetooth: {XinmengHidService.FormatDuration(status.SleepBtSeconds)}";
+    }
+
+    private void SyncCustomSleepInputs(int seconds)
+    {
+        if (seconds > 0 && seconds % 60 == 0)
+        {
+            CustomSleepValue = (seconds / 60).ToString();
+            CustomSleepUnit = "Minutes";
+        }
+        else
+        {
+            CustomSleepValue = seconds.ToString();
+            CustomSleepUnit = "Seconds";
+        }
+    }
 
     public bool RestartAsAdministrator()
     {
@@ -1413,6 +1566,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _side2State.Reset();
         ResetComboState();
         _hookService.Dispose();
+        _hidService.Dispose();
         _macroEngine.Dispose();
         _settingsService.Dispose();
         _profileService.Dispose();
